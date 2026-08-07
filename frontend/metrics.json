@@ -1,8 +1,8 @@
 {
   "total": 10,
   "top_k": 5,
-  "hits": 4,
-  "hit_rate": 0.4,
+  "hits": 6,
+  "hit_rate": 0.6,
   "results": [
     {
       "id": "q001",
@@ -11,23 +11,23 @@
       "found": true,
       "retrieved_urls": [
         "https://docs.langchain.com/langsmith/langchain-runnable.md",
-        "https://docs.langchain.com/langsmith/cli.md",
-        "https://docs.langchain.com/langsmith/evaluate-llm-application.md",
         "https://docs.langchain.com/langsmith/chat-observability.md",
-        "https://docs.langchain.com/langsmith/fleet/self-hosted-link.md"
+        "https://docs.langchain.com/langsmith/cli.md",
+        "https://docs.langchain.com/langsmith/fleet/self-hosted-link.md",
+        "https://docs.langchain.com/langsmith/evaluate-llm-application.md"
       ]
     },
     {
       "id": "q002",
       "question": "How do I evaluate a RAG pipeline in LangSmith?",
       "expected_source_url": "https://docs.langchain.com/langsmith/evaluate-rag-tutorial.md",
-      "found": false,
+      "found": true,
       "retrieved_urls": [
         "https://docs.langchain.com/langsmith/evaluate-on-intermediate-steps.md",
+        "https://docs.langchain.com/langsmith/evaluate-rag-tutorial.md",
+        "https://docs.langchain.com/langsmith/chat-observability.md",
         "https://docs.langchain.com/langsmith/evaluate-with-retry.md",
-        "https://docs.langchain.com/langsmith/assertions.md",
-        "https://docs.langchain.com/langsmith/evaluation-quickstart.md",
-        "https://docs.langchain.com/langsmith/evaluation-concepts.md"
+        "https://docs.langchain.com/langsmith/fleet/self-hosted-link.md"
       ]
     },
     {
@@ -40,7 +40,7 @@
         "https://docs.langchain.com/langsmith/fleet/self-hosted-link.md",
         "https://docs.langchain.com/langsmith/chat-observability.md",
         "https://docs.langchain.com/langsmith/fleet/self-hosted-link.md",
-        "https://docs.langchain.com/langsmith/annotate-code.md"
+        "https://docs.langchain.com/langsmith/chat-observability.md"
       ]
     },
     {
@@ -51,22 +51,22 @@
       "retrieved_urls": [
         "https://docs.langchain.com/langsmith/chat-observability.md",
         "https://docs.langchain.com/langsmith/fleet/self-hosted-link.md",
-        "https://docs.langchain.com/langsmith/evaluation.md",
-        "https://docs.langchain.com/langsmith/evaluate-with-opentelemetry.md",
-        "https://docs.langchain.com/langsmith/application-structure.md"
+        "https://docs.langchain.com/langsmith/chat-observability.md",
+        "https://docs.langchain.com/langsmith/chat-observability.md",
+        "https://docs.langchain.com/langsmith/fleet/self-hosted-link.md"
       ]
     },
     {
       "id": "q005",
       "question": "How do I create a prompt in LangSmith?",
       "expected_source_url": "https://docs.langchain.com/langsmith/create-a-prompt.md",
-      "found": false,
+      "found": true,
       "retrieved_urls": [
+        "https://docs.langchain.com/langsmith/create-a-prompt.md",
+        "https://docs.langchain.com/langsmith/create-a-prompt.md",
         "https://docs.langchain.com/langsmith/chat-observability.md",
-        "https://docs.langchain.com/langsmith/fleet/self-hosted-link.md",
-        "https://docs.langchain.com/langsmith/chat-observability.md",
-        "https://docs.langchain.com/langsmith/fleet/self-hosted-link.md",
-        "https://docs.langchain.com/langsmith/chat-observability.md"
+        "https://docs.langchain.com/langsmith/fetch-perf-metrics-experiment.md",
+        "https://docs.langchain.com/langsmith/fleet/self-hosted-link.md"
       ]
     },
     {
@@ -78,8 +78,8 @@
         "https://docs.langchain.com/langsmith/chat-observability.md",
         "https://docs.langchain.com/langsmith/fleet/self-hosted-link.md",
         "https://docs.langchain.com/langsmith/chat-observability.md",
-        "https://docs.langchain.com/langsmith/fleet/self-hosted-link.md",
-        "https://docs.langchain.com/langsmith/fleet/self-hosted-link.md"
+        "https://docs.langchain.com/langsmith/chat-observability.md",
+        "https://docs.langchain.com/langsmith/chat-observability.md"
       ]
     },
     {
@@ -88,11 +88,11 @@
       "expected_source_url": "https://docs.langchain.com/langsmith/develop-agents-overview.md",
       "found": true,
       "retrieved_urls": [
+        "https://docs.langchain.com/langsmith/develop-agents-overview.md",
         "https://docs.langchain.com/langsmith/fleet/index.md",
+        "https://docs.langchain.com/langsmith/chat-observability.md",
         "https://docs.langchain.com/langsmith/fleet/index.md",
-        "https://docs.langchain.com/langsmith/deployment-quickstart-da.md",
-        "https://docs.langchain.com/langsmith/agent-server.md",
-        "https://docs.langchain.com/langsmith/develop-agents-overview.md"
+        "https://docs.langchain.com/langsmith/fleet/self-hosted-link.md"
       ]
     },
     {
@@ -102,9 +102,9 @@
       "found": false,
       "retrieved_urls": [
         "https://docs.langchain.com/langsmith/chat-observability.md",
+        "https://docs.langchain.com/langsmith/fetch-perf-metrics-experiment.md",
         "https://docs.langchain.com/langsmith/chat-observability.md",
-        "https://docs.langchain.com/langsmith/chat-observability.md",
-        "https://docs.langchain.com/langsmith/chat-observability.md",
+        "https://docs.langchain.com/langsmith/evaluate-chatbot-tutorial.md",
         "https://docs.langchain.com/langsmith/chat-observability.md"
       ]
     },
@@ -114,11 +114,11 @@
       "expected_source_url": "https://docs.langchain.com/langsmith/deployment-quickstart.md",
       "found": true,
       "retrieved_urls": [
+        "https://docs.langchain.com/langsmith/cloud.md",
         "https://docs.langchain.com/langsmith/deployment-quickstart.md",
         "https://docs.langchain.com/langsmith/chat-observability.md",
         "https://docs.langchain.com/langsmith/fleet/self-hosted-link.md",
-        "https://docs.langchain.com/langsmith/chat-observability.md",
-        "https://docs.langchain.com/langsmith/fleet/self-hosted-link.md"
+        "https://docs.langchain.com/langsmith/deploy-to-cloud.md"
       ]
     },
     {
@@ -128,11 +128,12 @@
       "found": true,
       "retrieved_urls": [
         "https://docs.langchain.com/langsmith/evaluate-chatbot-tutorial.md",
+        "https://docs.langchain.com/langsmith/chat-observability.md",
         "https://docs.langchain.com/langsmith/evaluation.md",
-        "https://docs.langchain.com/langsmith/chat-observability.md",
-        "https://docs.langchain.com/langsmith/chat-observability.md",
+        "https://docs.langchain.com/langsmith/fleet/self-hosted-link.md",
         "https://docs.langchain.com/langsmith/chat-observability.md"
       ]
     }
-  ]
+  ],
+  "mode": "hybrid"
 }

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from src.config import Config, get_config
 from src.retrieval.hybrid import HybridRetriever
+from src.retrieval.hybrid import RetrievalMode
 from src.reranking.cross_encoder import get_reranker
 
 
@@ -11,6 +12,7 @@ def retrieve(
     query: str,
     top_k: int | None = None,
     rerank: bool = True,
+    mode: RetrievalMode | None = None,
     config: Config | None = None,
 ) -> list[dict]:
     """
@@ -19,7 +21,11 @@ def retrieve(
     """
     config = config or get_config()
     retriever = HybridRetriever(config)
-    chunks = retriever.retrieve(query, top_k=top_k or config.retrieval_top_k)
+    chunks = retriever.retrieve(
+        query,
+        top_k=top_k or config.retrieval_top_k,
+        mode=mode,
+    )
 
     if rerank and chunks:
         reranker = get_reranker(config)
