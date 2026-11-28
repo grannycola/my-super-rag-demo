@@ -9,6 +9,8 @@ from src.config import Config, get_config
 from src.embeddings.factory import create_embedding_model
 from src.vectorstore.factory import create_vector_store
 
+EMBED_BATCH_SIZE = 256
+
 
 def embed_and_store(chunks: list[dict] | None = None, config: Config | None = None) -> int:
     """
@@ -42,10 +44,13 @@ def embed_and_store(chunks: list[dict] | None = None, config: Config | None = No
     ]
 
     embedding_model = create_embedding_model(config)
-    texts = [chunk.text for chunk in doc_chunks]
-    embeddings = embedding_model.embed_documents(texts)
-
     vector_store = create_vector_store(config)
-    vector_store.add_chunks(doc_chunks, embeddings)
+
+    # Embed and upsert batch by batch: holding embeddings for the whole corpus as
+    # Python float lists costs ~12 KB per chunk and OOM-killed the API container.
+    for start in range(0, len(doc_chunks), EMBED_BATCH_SIZE):
+        batch = doc_chunks[start : start + EMBED_BATCH_SIZE]
+        embeddings = embedding_model.embed_documents([chunk.text for chunk in batch])
+        vector_store.add_chunks(batch, embeddings)
 
     return len(doc_chunks)

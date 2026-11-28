@@ -15,8 +15,15 @@ services:
       - "8081"
     ports:
       - "8081:8081"
+    restart: unless-stopped
     env_file:
       - .env
+    environment:
+      # Keep torch / tokenizers / glibc from fanning out per-thread memory.
+      OMP_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
+      TOKENIZERS_PARALLELISM: "false"
+      MALLOC_ARENA_MAX: "2"
     volumes:
       - ./data:/app/data
       - ./reports:/app/reports
@@ -24,6 +31,7 @@ services:
 
   frontend:
     build: ./frontend
+    restart: unless-stopped
     ports:
       - "80:80"
     depends_on:

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from src.config import Config, get_config
+from src.runtime import MODEL_LOCK
 
 _reranker: "CrossEncoderReranker | None" = None
 
@@ -33,7 +34,8 @@ class CrossEncoderReranker:
             return []
 
         pairs = [(query, chunk["text"]) for chunk in chunks]
-        scores = self.model.predict(pairs)
+        with MODEL_LOCK:
+            scores = self.model.predict(pairs)
 
         ranked = sorted(
             zip(chunks, scores),

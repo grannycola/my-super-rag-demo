@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from src.config import Config, get_config
 from src.embeddings.base import EmbeddingModel
+from src.runtime import MODEL_LOCK
 
 _embedding_model: EmbeddingModel | None = None
 
@@ -47,7 +48,8 @@ class SentenceTransformerEmbeddingModel(EmbeddingModel):
     def embed_documents(self, texts: list[str]) -> list[list[float]]:
         if not texts:
             return []
-        embeddings = self.model.encode(texts, normalize_embeddings=True)
+        with MODEL_LOCK:
+            embeddings = self.model.encode(texts, normalize_embeddings=True)
         return embeddings.tolist()
 
     def embed_query(self, text: str) -> list[float]:

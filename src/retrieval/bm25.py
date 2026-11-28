@@ -24,14 +24,17 @@ def chunks_path(config: Config) -> Path:
 
 def load_corpus_chunks(path: Path) -> list[dict]:
     chunks: list[dict] = []
-    for line in path.read_text(encoding="utf-8").splitlines():
-        line = line.strip()
-        if line:
-            chunks.append(json.loads(line))
+    with path.open(encoding="utf-8") as fh:
+        for line in fh:
+            line = line.strip()
+            if line:
+                chunks.append(json.loads(line))
     return chunks
 
 
-@lru_cache(maxsize=4)
+# maxsize=1: when chunks.jsonl changes (new mtime) the stale index is evicted
+# instead of lingering in memory next to the new one.
+@lru_cache(maxsize=1)
 def _cached_bm25_index(chunks_file: str, mtime_ns: int) -> tuple[BM25Okapi, tuple[dict, ...]]:
     del mtime_ns  # bust cache when file changes
     chunks = load_corpus_chunks(Path(chunks_file))
