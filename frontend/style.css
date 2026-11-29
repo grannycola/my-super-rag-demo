@@ -512,6 +512,140 @@ body {
   font-size: 0.8rem;
 }
 
+.metrics-hero-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.metrics-split-toggle {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+}
+
+.metrics-split-toggle.hidden,
+.metrics-split-toggle [hidden] {
+  display: none;
+}
+
+.metrics-split-toggle button {
+  padding: 0.32rem 0.75rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.7rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.metrics-split-toggle button:hover {
+  color: var(--text);
+}
+
+.metrics-split-toggle button.is-active {
+  background: var(--accent);
+  color: #fff;
+}
+
+.metrics-split-toggle button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.metrics-ablation {
+  margin-bottom: 0.7rem;
+}
+
+.metrics-table-wrap {
+  overflow-x: auto;
+  margin: 0 -0.2rem;
+}
+
+.metrics-table {
+  width: 100%;
+  min-width: 520px;
+  border-collapse: collapse;
+  font-size: 0.74rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.metrics-table th,
+.metrics-table td {
+  padding: 0.55rem 0.6rem;
+  border-bottom: 1px solid var(--border);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.metrics-table thead th {
+  color: var(--muted);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.metrics-table th:first-child {
+  text-align: left;
+}
+
+.metrics-table tbody th {
+  font-weight: 500;
+}
+
+.metrics-table tbody th small {
+  margin-left: 0.3rem;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.6rem;
+}
+
+.metrics-table tbody tr:last-child th,
+.metrics-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.metrics-table td.is-best {
+  font-weight: 700;
+}
+
+.metrics-table tr.is-production {
+  background: var(--user-bg);
+}
+
+.metrics-table tr.is-production td {
+  color: var(--accent);
+}
+
+.metrics-prod-badge {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0.08rem 0.4rem;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 0.56rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  vertical-align: 1px;
+}
+
+.metrics-table-footnote {
+  margin-top: 0.7rem;
+  color: var(--muted);
+  font-size: 0.62rem;
+  line-height: 1.5;
+}
+
 .metrics-run-meta {
   flex-shrink: 0;
   padding: 0.35rem 0.6rem;
@@ -1845,6 +1979,8 @@ body.intro-active { overflow: hidden; }
 @media (max-width: 640px) {
   .metric-cards { grid-template-columns: 1fr; }
   .metrics-grid { grid-template-columns: 1fr; }
+  .metrics-hero { flex-direction: column; }
+  .metrics-hero-side { align-items: flex-start; }
   .panel-context { display: none; }
   .status-text,
   #status-text { display: none; }

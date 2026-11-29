@@ -380,28 +380,221 @@ function renderMetricBars(container, items) {
     .join("");
 }
 
+const SPLIT_LABELS = { test: "held-out test", dev: "dev", all: "all" };
+let metricsSnapshot = null;
+let metricsSplit = "all";
+
+// Mirrors summarize_results() in src/evaluate_retrieval.py: one labeled source per query.
+function summarizeMetricsResults(results, topK) {
+  const labeled = results.filter((result) => result.expected_source_url);
+  const n = labeled.length;
+  const ranks = labeled.map((result) => result.expected_rank ?? null);
+  const found = ranks.filter((rank) => rank !== null);
+  const mean = (values) => (n ? values.reduce((sum, value) => sum + value, 0) / n : 0);
+  const cutoffs = [...new Set([1, 3, 5, 10, topK])].filter((k) => k <= topK).sort((a, b) => a - b);
+
+  const retrieved = results.reduce((sum, r) => sum + (r.retrieved_urls?.length ?? 0), 0);
+  const unique = results.reduce((sum, r) => sum + (r.unique_sources ?? 0), 0);
+  const difficulty = {};
+  labeled.forEach((result) => {
+    const key = result.difficulty || "unspecified";
+    difficulty[key] ??= { hits: 0, total: 0 };
+    difficulty[key].total += 1;
+    if (result.expected_rank != null) difficulty[key].hits += 1;
+  });
+  Object.values(difficulty).forEach((stats) => {
+    stats.hit_rate = stats.total ? stats.hits / stats.total : 0;
+  });
+
+  return {
+    evaluated: n,
+    hits: found.length,
+    hitRate: n ? found.length / n : 0,
+    hitRates: Object.fromEntries(
+      cutoffs.map((k) => [String(k), mean(found.filter((rank) => rank <= k).map(() => 1))])
+    ),
+    mrr: mean(found.map((rank) => 1 / rank)),
+    ndcg: mean(found.map((rank) => 1 / Math.log2(rank + 1))),
+    diversity: retrieved ? unique / retrieved : null,
+    difficulty,
+  };
+}
+
+function availableSplits(results) {
+  const splits = new Set(results.map((result) => result.split).filter(Boolean));
+  return ["test", "dev"].filter((split) => splits.has(split));
+}
+
 function renderMetrics(data) {
-  const evaluated = data.evaluated_queries ?? data.total ?? 0;
+  metricsSnapshot = data;
+  const results = data.results || [];
+  const splits = availableSplits(results);
+  const toggle = document.getElementById("metrics-split-toggle");
+  toggle?.classList.toggle("hidden", splits.length === 0);
+  toggle?.querySelectorAll("[data-split]").forEach((button) => {
+    const split = button.dataset.split;
+    button.hidden = split !== "all" && !splits.includes(split);
+  });
+  // Lead with the held-out slice: it is the estimate for questions nobody tuned on.
+  metricsSplit = splits.includes("test") ? "test" : "all";
+
+  applyPipelineConfig(data);
+  buildCorpusFromMetrics(data);
+  renderGenerationMetrics(data);
+
+  metricsCaseResults = results;
+  metricsCaseTopK = data.top_k ?? 5;
+  fillMetricsFilterOptions(metricsResultsSplit, results.map((result) => result.split), [
+    "dev",
+    "test",
+  ]);
+  fillMetricsFilterOptions(
+    metricsResultsDifficulty,
+    results.map((result) => result.difficulty),
+    ["easy", "medium", "hard"]
+  );
+  renderMetricsSplit(metricsSplit);
+}
+
+function renderMetricsSplit(split) {
+  const data = metricsSnapshot;
+  if (!data) return;
+  metricsSplit = split;
   const topK = data.top_k ?? 5;
-  const hitRate = data.hit_rate ?? 0;
+  const allResults = data.results || [];
+  const results =
+    split === "all" ? allResults : allResults.filter((result) => result.split === split);
+  const hasCaseResults = results.length > 0;
+  // Older snapshots may lack per-query results; fall back to the stored aggregates.
+  const stats = hasCaseResults
+    ? summarizeMetricsResults(results, topK)
+    : {
+        evaluated: data.evaluated_queries ?? data.total ?? 0,
+        hits: data.hits ?? 0,
+        hitRate: data.hit_rate ?? 0,
+        hitRates: data.hit_rates || { [String(topK)]: data.hit_rate ?? 0 },
+        mrr: data.mrr_at_k,
+        ndcg: data.ndcg_at_k,
+        diversity: data.source_diversity_at_k,
+        difficulty: data.difficulty_breakdown || {},
+      };
+  const overall = split === "all" || !allResults.length
+    ? null
+    : summarizeMetricsResults(allResults, topK);
+  const splitLabel = SPLIT_LABELS[split] || split;
+
+  document.querySelectorAll("#metrics-split-toggle [data-split]").forEach((button) => {
+    const active = button.dataset.split === split;
+    button.classList.toggle("is-active", active);
+    button.setAttribute("aria-checked", String(active));
+  });
+
+  document.getElementById("metric-hit").textContent = formatPercent(stats.hitRate);
+  document.getElementById("metric-hit-caption").textContent =
+    `${stats.hits} of ${stats.evaluated} ${splitLabel} queries` +
+    (overall ? ` · all ${formatPercent(overall.hitRate)}` : "");
+  document.getElementById("metric-mrr").textContent = formatScore(stats.mrr);
+  document.getElementById("metric-ndcg").textContent = formatScore(stats.ndcg);
+  document.getElementById("metric-diversity").textContent = formatPercent(stats.diversity);
+  document.getElementById("metric-diversity-caption").textContent =
+    typeof stats.diversity === "number"
+      ? `${formatPercent(1 - stats.diversity)} duplicate rate`
+      : "Unique sources in retrieved results";
+
   const mode = data.mode || "vector";
   const embedding = data.embedding_provider || "bge-small";
   const rerank = data.rerank === true ? "rerank on" : "rerank off";
   const environment = data.environment ? `${data.environment} · ` : "";
-  const datasetSplit =
-    data.dataset_split && data.dataset_split !== "all"
-      ? `${data.dataset_split} split · `
-      : "";
+  document.getElementById("metrics-run-meta").textContent =
+    `${environment}${mode} · ${embedding} · ${rerank} · ${stats.evaluated} ${splitLabel} queries`;
 
-  document.getElementById("metric-hit").textContent = formatPercent(hitRate);
-  document.getElementById("metric-hit-caption").textContent =
-    `${data.hits ?? 0} of ${evaluated} labeled queries`;
-  document.getElementById("metric-mrr").textContent = formatScore(data.mrr_at_k);
-  document.getElementById("metric-ndcg").textContent = formatScore(data.ndcg_at_k);
-  document.getElementById("metric-diversity").textContent =
-    formatPercent(data.source_diversity_at_k);
-  document.getElementById("metric-diversity-caption").textContent =
-    `${formatPercent(data.duplicate_rate_at_k)} duplicate rate`;
+  const hitBarItems = Object.entries(stats.hitRates)
+    .map(([k, value]) => ({ label: `Hit@${k}`, value }))
+    .sort((a, b) => Number(a.label.slice(4)) - Number(b.label.slice(4)));
+  renderMetricBars(document.getElementById("metrics-hit-bars"), hitBarItems);
+
+  const difficultyOrder = { easy: 0, medium: 1, hard: 2 };
+  const difficultyItems = Object.entries(stats.difficulty)
+    .sort(([a], [b]) => (difficultyOrder[a] ?? 99) - (difficultyOrder[b] ?? 99))
+    .map(([difficulty, slice]) => ({
+      label: difficulty[0].toUpperCase() + difficulty.slice(1),
+      value: slice.hit_rate,
+      caption: `${slice.hits}/${slice.total} hits`,
+    }));
+  renderMetricBars(
+    document.getElementById("metrics-difficulty-bars"),
+    difficultyItems
+  );
+
+  renderAblation(data.ablation, split, topK);
+
+  document.getElementById("metrics-results-note").textContent =
+    `${stats.hits} hits · ${Math.max(0, stats.evaluated - stats.hits)} misses · ${splitLabel}`;
+  if (metricsResultsSplit) {
+    const hasOption = [...metricsResultsSplit.options].some((option) => option.value === split);
+    metricsResultsSplit.value = hasOption ? split : "all";
+  }
+  renderFilteredMetricsResults();
+}
+
+function formatLatency(value) {
+  if (typeof value !== "number" || Number.isNaN(value)) return "—";
+  return value >= 1000 ? `${(value / 1000).toFixed(1)} s` : `${Math.round(value)} ms`;
+}
+
+function renderAblation(ablation, split, topK) {
+  const block = document.getElementById("metrics-ablation");
+  const body = document.getElementById("metrics-ablation-body");
+  const configs = ablation?.configs || [];
+  block?.classList.toggle("hidden", configs.length === 0);
+  if (!block || !body || configs.length === 0) return;
+
+  const rows = configs.map((config) => ({
+    config,
+    stats: config.by_split?.[split] || config.by_split?.all || {},
+  }));
+  const columns = [
+    { key: "hit1", get: (s) => s.hit_rates?.["1"], format: formatPercent, higherIsBetter: true },
+    { key: "hitk", get: (s) => s.hit_rate, format: formatPercent, higherIsBetter: true },
+    { key: "mrr", get: (s) => s.mrr_at_k, format: formatScore, higherIsBetter: true },
+    { key: "ndcg", get: (s) => s.ndcg_at_k, format: formatScore, higherIsBetter: true },
+    { key: "p50", get: (s) => s.latency_ms?.p50, format: formatLatency, higherIsBetter: false },
+  ];
+  // Bold the best value per quality column (rounded as displayed, so ties tie).
+  const best = Object.fromEntries(
+    columns.filter((col) => col.higherIsBetter).map((col) => {
+      const shown = rows.map(({ stats }) => col.get(stats)).filter((v) => typeof v === "number");
+      return [col.key, shown.length ? col.format(Math.max(...shown)) : null];
+    })
+  );
+
+  document.getElementById("metrics-ablation-hitk").textContent = `Hit@${topK}`;
+  document.getElementById("metrics-ablation-note").textContent =
+    `${SPLIT_LABELS[split] || split} · ${rows[0]?.stats.evaluated_queries ?? "—"} queries`;
+  body.innerHTML = rows
+    .map(({ config, stats }) => {
+      const isProduction = config.name === ablation.production;
+      const cells = columns
+        .map((col) => {
+          const shown = col.format(col.get(stats));
+          const isBest = col.higherIsBetter && shown !== "—" && shown === best[col.key];
+          return `<td class="${isBest ? "is-best" : ""}">${shown}</td>`;
+        })
+        .join("");
+      const candidate = config.rerank ? ` <small>top-${config.candidate_k} → ${topK}</small>` : "";
+      return `
+        <tr class="${isProduction ? "is-production" : ""}">
+          <th scope="row">
+            ${escapeHtml(config.label || config.name)}${candidate}
+            ${isProduction ? '<span class="metrics-prod-badge">production</span>' : ""}
+          </th>
+          ${cells}
+        </tr>`;
+    })
+    .join("");
+}
+
+function renderGenerationMetrics(data) {
   const faithfulness = data.faithfulness;
   document.getElementById("metric-faithfulness").textContent = formatPercent(faithfulness);
   const faithCaption = document.getElementById("metric-faithfulness-caption");
@@ -415,45 +608,6 @@ function renderMetrics(data) {
         }`
       : "Answer tokens found in retrieved chunks";
   }
-  document.getElementById("metrics-run-meta").textContent =
-    `${environment}${datasetSplit}${mode} · ${embedding} · ${rerank} · ${evaluated} queries`;
-
-  applyPipelineConfig(data);
-  buildCorpusFromMetrics(data);
-
-  const hitRates = data.hit_rates || { [String(topK)]: hitRate };
-  const hitBarItems = Object.entries(hitRates)
-    .map(([k, value]) => ({ label: `Hit@${k}`, value }))
-    .sort((a, b) => Number(a.label.slice(4)) - Number(b.label.slice(4)));
-  renderMetricBars(document.getElementById("metrics-hit-bars"), hitBarItems);
-
-  const difficultyOrder = { easy: 0, medium: 1, hard: 2 };
-  const difficultyItems = Object.entries(data.difficulty_breakdown || {})
-    .sort(([a], [b]) => (difficultyOrder[a] ?? 99) - (difficultyOrder[b] ?? 99))
-    .map(([difficulty, stats]) => ({
-      label: difficulty[0].toUpperCase() + difficulty.slice(1),
-      value: stats.hit_rate,
-      caption: `${stats.hits}/${stats.total} hits`,
-    }));
-  renderMetricBars(
-    document.getElementById("metrics-difficulty-bars"),
-    difficultyItems
-  );
-
-  metricsCaseResults = data.results || [];
-  metricsCaseTopK = topK;
-  document.getElementById("metrics-results-note").textContent =
-    `${data.hits ?? 0} hits · ${Math.max(0, evaluated - (data.hits ?? 0))} misses`;
-  fillMetricsFilterOptions(metricsResultsSplit, metricsCaseResults.map((result) => result.split), [
-    "dev",
-    "test",
-  ]);
-  fillMetricsFilterOptions(
-    metricsResultsDifficulty,
-    metricsCaseResults.map((result) => result.difficulty),
-    ["easy", "medium", "hard"]
-  );
-  renderFilteredMetricsResults();
 }
 
 function uniqueFilterValues(values, preferredOrder = []) {
@@ -580,6 +734,11 @@ function setWorkspaceView(view) {
 
 viewTabs.forEach((tab) => {
   tab.addEventListener("click", () => setWorkspaceView(tab.dataset.view));
+});
+
+document.getElementById("metrics-split-toggle")?.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-split]");
+  if (button && button.dataset.split !== metricsSplit) renderMetricsSplit(button.dataset.split);
 });
 
 metricsResultsToggle?.addEventListener("click", () => {

@@ -168,7 +168,14 @@
               <h2>Retrieval quality</h2>
               <p class="metrics-description">Measured against a labeled LangSmith documentation question set.</p>
             </div>
-            <div class="metrics-run-meta" id="metrics-run-meta">Loading snapshot…</div>
+            <div class="metrics-hero-side">
+              <div class="metrics-split-toggle hidden" id="metrics-split-toggle" role="radiogroup" aria-label="Dataset split">
+                <button type="button" role="radio" aria-checked="true" data-split="test" title="30 questions never used to tune retrieval">Held-out test</button>
+                <button type="button" role="radio" aria-checked="false" data-split="dev" title="70 questions used while tuning">Dev</button>
+                <button type="button" role="radio" aria-checked="false" data-split="all">All</button>
+              </div>
+              <div class="metrics-run-meta" id="metrics-run-meta">Loading snapshot…</div>
+            </div>
           </header>
 
           <div class="metric-cards" aria-label="Retrieval metric summary">
@@ -223,6 +230,32 @@
             </article>
           </div>
 
+          <article class="metrics-block metrics-ablation hidden" id="metrics-ablation">
+            <div class="metrics-block-heading">
+              <div>
+                <p class="metrics-block-kicker">Ablation</p>
+                <h3>What each retrieval stage adds</h3>
+              </div>
+              <span class="metrics-block-note" id="metrics-ablation-note">—</span>
+            </div>
+            <div class="metrics-table-wrap">
+              <table class="metrics-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Config</th>
+                    <th scope="col">Hit@1</th>
+                    <th scope="col" id="metrics-ablation-hitk">Hit@5</th>
+                    <th scope="col">MRR</th>
+                    <th scope="col">nDCG</th>
+                    <th scope="col" title="Median retrieval latency per query on the production CPU server">p50 latency</th>
+                  </tr>
+                </thead>
+                <tbody id="metrics-ablation-body"></tbody>
+              </table>
+            </div>
+            <p class="metrics-table-footnote">Same questions for every row; bold marks the best value per column. Latency is retrieval only (no LLM), measured on the CPU-only server.</p>
+          </article>
+
           <article class="metrics-block metrics-results-block">
             <button
               type="button"
@@ -275,6 +308,8 @@
 
           <p class="metrics-methodology" id="metrics-methodology">
             Retrieval Hit@5 is high because the 100 questions were written from labeled source quotes.
+            The set is split 70 dev / 30 held-out test; the test view is the estimate for questions the pipeline was not tuned on.
+            With 30 test questions, one question moves Hit@k by about 3 points.
             Faithfulness is unigram overlap of generated test-split answers with top-5 chunks — paraphrase-tolerant, not LLM-as-judge.
             Stricter bigram precision on the same answers is lower, because wording does not have to copy the source.
           </p>

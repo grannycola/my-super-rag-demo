@@ -109,23 +109,48 @@ latest offline retrieval snapshot. The dashboard reports:
 - performance by question difficulty
 - expected-source rank for every evaluation question
 
+- an ablation table: what vector search, BM25, hybrid RRF and reranking each add
+
 The default labeled set is `data/eval_questions.jsonl`: 100 source-grounded
 questions with reference answers and exact evidence quotes, split **70 dev /
-30 held-out test**. Use `--split test` to score only the hidden slice.
+30 held-out test**. The dashboard opens on the held-out test slice and can
+switch to dev or all; the same split metrics are in every report.
 
-Refresh the snapshot after retrieval changes:
+### Results (hybrid RRF + cross-encoder rerank, top-5)
+
+| Split | Queries | Hit@1 | Hit@3 | Hit@5 | MRR@5 | nDCG@5 |
+|---|---:|---:|---:|---:|---:|---:|
+| **Held-out test** | 30 | 93% | 100% | 100% | 0.96 | 0.97 |
+| Dev | 70 | 79% | 90% | 94% | 0.85 | 0.87 |
+| All | 100 | 83% | 93% | 96% | 0.88 | 0.90 |
+
+All 4 misses are dev questions. With 30 test questions, one question moves
+Hit@k by about 3 points, so treat the test numbers as a range, not a benchmark.
+
+### Refreshing the snapshot
 
 ```bash
 ./scripts/update_metrics.sh 5
 ```
 
-Each run writes both `reports/retrieval_eval.json` for machine consumption and
-`reports/retrieval_eval.md` for a human-readable evaluation report. The JSON
-snapshot is also copied to `frontend/metrics.json`.
+This runs the **ablation**: the same questions through five retrieval configs
+(vector, BM25, hybrid RRF, vector + rerank, hybrid RRF + rerank), with p50/p95
+retrieval latency per config. It writes:
 
-The default dashboard snapshot mirrors the production retrieval path: hybrid
-search produces the candidate set and the cross-encoder reranks it to top-5.
-Answer-generation quality is intentionally evaluated separately.
+- `reports/retrieval_eval.json` / `.md` — production config (hybrid + rerank), per question
+- `reports/retrieval_ablation.json` / `.md` — the ablation table
+- `frontend/metrics.json` — dashboard snapshot; generation metrics
+  (faithfulness, keyword pass rate) from the previous snapshot are kept
+
+Single runs are also available:
+
+```bash
+python -m src.evaluate_retrieval --mode hybrid --rerank --top-k 5 --split test
+python -m src.evaluate_retrieval --ablation --top-k 5
+python -m src.evaluate_generation --split test   # answer faithfulness, slower (calls the LLM)
+```
+
+Answer-generation quality is evaluated separately from retrieval.
 
 ## Quick Start
 
