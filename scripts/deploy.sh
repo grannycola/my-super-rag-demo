@@ -5,8 +5,9 @@
 # Usage: scripts/deploy.sh <command>
 #   status          containers + public health check              (read-only)
 #   logs [api|frontend]   last 100 log lines                      (read-only)
-#   diff [file]     what differs between local HEAD and the server (read-only);
-#                   with a file path, print its unified diff (server -> HEAD)
+#   diff [@rev] [file]  what differs between a local revision (default HEAD)
+#                   and the server (read-only); with a file path, print its
+#                   unified diff (server -> revision)
 #   deploy          ship the committed HEAD; rolls back on failure
 #   metrics [k]     run the retrieval ablation on the server, publish it,
 #                   and copy frontend/metrics.json back for committing
@@ -14,6 +15,7 @@
 #
 # Config, from the environment or a git-ignored .deploy.env:
 #   DEPLOY_HOST   ssh target, e.g. root@203.0.113.7               (required)
+#   DEPLOY_PORT   ssh port, default 22
 #   DEPLOY_PATH   project dir on the server; auto-detected from the running
 #                 docker compose project when unset
 #   PUBLIC_URL    default https://docsrag.am
@@ -33,7 +35,10 @@ fi
 PUBLIC_URL="${PUBLIC_URL:-https://docsrag.am}"
 BACKUPS='$HOME/docsrag-backups'   # expanded on the server, not here
 SERVICES="api frontend"
-SSH=(ssh -o BatchMode=yes -o ConnectTimeout=15 "$DEPLOY_HOST")
+DEPLOY_PORT="${DEPLOY_PORT:-22}"
+[[ "$DEPLOY_PORT" =~ ^[0-9]+$ ]] || { echo "DEPLOY_PORT must be a number" >&2; exit 1; }
+SSH=(ssh -o BatchMode=yes -o ConnectTimeout=15 -p "$DEPLOY_PORT" "$DEPLOY_HOST")
+SCP=(scp -o BatchMode=yes -P "$DEPLOY_PORT")
 
 log() { printf '==> %s\n' "$*"; }
 
@@ -51,7 +56,7 @@ fi
 remote() { "${SSH[@]}" "cd '$DEPLOY_PATH' && $1"; }
 
 # git archive applies core.autocrlf; force LF so shell scripts run on Linux.
-archive_head() { git -c core.autocrlf=false archive --format=tar HEAD; }
+archive_head() { git -c core.autocrlf=false archive --format=tar "${1:-HEAD}"; }
 
 check_public() {
   curl -fsS --max-time 20 "$PUBLIC_URL/api/health" >/dev/null &&
@@ -116,14 +121,20 @@ cmd_logs() {
 }
 
 cmd_diff() {
-  local tmp="/tmp/docsrag-head-$$" file="${1:-}"
-  archive_head | "${SSH[@]}" "rm -rf $tmp && mkdir -p $tmp && tar -xf - -C $tmp"
+  local tmp="/tmp/docsrag-head-$$" rev="HEAD" file=""
+  if [[ "${1:-}" == @* ]]; then
+    rev="${1#@}"
+    shift
+  fi
+  file="${1:-}"
+  git rev-parse --verify --quiet "$rev^{commit}" >/dev/null || { echo "Unknown revision: $rev" >&2; exit 1; }
+  archive_head "$rev" | "${SSH[@]}" "rm -rf $tmp && mkdir -p $tmp && tar -xf - -C $tmp"
   if [[ -n "$file" ]]; then
     [[ "$file" != *"'"* && "$file" != *..* ]] || { echo "Bad path" >&2; exit 1; }
     remote "diff -u './$file' '$tmp/$file'; rm -rf $tmp" || true
     return
   fi
-  log "Server vs local HEAD ($(git rev-parse --short HEAD)) in $DEPLOY_PATH"
+  log "Server vs local $rev ($(git rev-parse --short "$rev")) in $DEPLOY_PATH"
   remote "(cd $tmp && find . -type f | sort) | while read -r f; do
       if [ ! -f \"\$f\" ]; then echo \"only in HEAD    \$f\";
       elif ! cmp -s \"\$f\" \"$tmp/\$f\"; then echo \"differs         \$f\"; fi
@@ -162,9 +173,9 @@ cmd_metrics() {
   log "Running retrieval ablation on the server (several minutes on CPU)"
   remote "bash scripts/update_metrics.sh $top_k && docker compose up -d --build frontend"
   log "Copying results back"
-  scp -o BatchMode=yes "$DEPLOY_HOST:$DEPLOY_PATH/frontend/metrics.json" frontend/metrics.json
+  "${SCP[@]}" "$DEPLOY_HOST:$DEPLOY_PATH/frontend/metrics.json" frontend/metrics.json
   mkdir -p reports
-  scp -o BatchMode=yes "$DEPLOY_HOST:$DEPLOY_PATH/reports/retrieval_ablation.md" reports/ || true
+  "${SCP[@]}" "$DEPLOY_HOST:$DEPLOY_PATH/reports/retrieval_ablation.md" reports/ || true
   verify
 }
 
@@ -178,7 +189,7 @@ cmd_rollback() {
 case "${1:-}" in
   status) cmd_status ;;
   logs) cmd_logs "${2:-api}" ;;
-  diff) cmd_diff "${2:-}" ;;
+  diff) shift; cmd_diff "$@" ;;
   deploy) cmd_deploy ;;
   metrics) cmd_metrics "${2:-5}" ;;
   rollback) cmd_rollback ;;
