@@ -1,0 +1,2 @@
+# Shell scripts must keep LF: they run in bash on Windows (hooks) and Linux (server).
+*.sh text eol=lf
