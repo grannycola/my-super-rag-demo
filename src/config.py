@@ -35,6 +35,9 @@ class Config:
     use_bm25: bool
     use_hybrid: bool
     reranker_model: str
+    # Token cap per (question, chunk) pair. 256 instead of the model's 512 makes
+    # reranking ~2.4x faster on the CPU-only VPS; see .env.example.
+    reranker_max_length: int
 
     # Chunking
     chunk_size: int
@@ -70,6 +73,7 @@ def get_config() -> Config:
         use_bm25=os.getenv("USE_BM25", "false").lower() == "true",
         use_hybrid=os.getenv("USE_HYBRID", "false").lower() == "true",
         reranker_model=os.getenv("RERANKER_MODEL", "cross-encoder/ms-marco-MiniLM-L-6-v2"),
+        reranker_max_length=int(os.getenv("RERANKER_MAX_LENGTH", "256")),
         chunk_size=int(os.getenv("CHUNK_SIZE", "1000")),
         chunk_overlap=int(os.getenv("CHUNK_OVERLAP", "200")),
         raw_data_dir=PROJECT_ROOT / os.getenv("RAW_DATA_DIR", "data/raw"),

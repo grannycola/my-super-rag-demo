@@ -20,7 +20,10 @@ class CrossEncoderReranker:
         if self._model is None:
             from sentence_transformers import CrossEncoder
 
-            self._model = CrossEncoder(self.config.reranker_model)
+            self._model = CrossEncoder(
+                self.config.reranker_model,
+                max_length=self.config.reranker_max_length,
+            )
         return self._model
 
     def rerank(
