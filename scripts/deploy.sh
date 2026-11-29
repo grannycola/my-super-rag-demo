@@ -9,7 +9,9 @@
 #   diff [@rev] [file]  what differs between a local revision (default HEAD)
 #                   and the server (read-only); with a file path, print its
 #                   unified diff (server -> revision)
-#   deploy          ship the committed HEAD; rolls back on failure
+#   deploy [@rev]   ship the committed HEAD; files deleted in git since the
+#                   last deploy (or since @rev) are deleted on the server too;
+#                   rolls back on failure
 #   metrics [k]     run the retrieval ablation on the server, publish it,
 #                   and copy frontend/metrics.json back for committing
 #   rollback        restore the most recent backup and rebuild
@@ -143,16 +145,45 @@ cmd_diff() {
       if [ ! -f \"\$f\" ]; then echo \"only in HEAD    \$f\";
       elif ! cmp -s \"\$f\" \"$tmp/\$f\"; then echo \"differs         \$f\"; fi
     done
-    find src frontend scripts tests -type f ! -path '*/__pycache__/*' 2>/dev/null | sort | while read -r f; do
-      [ -f \"$tmp/\$f\" ] || echo \"only on server  ./\$f\"
+    find . -type f ! -path './data/*' ! -path './reports/*' ! -path './.git/*' \
+        ! -path './.venv/*' ! -path '*/__pycache__/*' ! -path './.pytest_cache/*' \
+        ! -name .env ! -name .deployed-rev | sort | while read -r f; do
+      [ -f \"$tmp/\$f\" ] || echo \"only on server  \$f\"
     done
     rm -rf $tmp"
+}
+
+# Files deleted in git since the last deploy are deleted on the server too;
+# uploading an archive alone only adds and overwrites.
+prune_removed() {
+  local prev="$1"
+  if [[ -z "$prev" ]]; then
+    log "No previous deploy revision known: not pruning removed files"
+    return 0
+  fi
+  local removed
+  removed="$(git diff --name-only --diff-filter=D "$prev" HEAD)"
+  [[ -n "$removed" ]] || return 0
+  log "Removing $(printf '%s\n' "$removed" | wc -l) file(s) deleted since $(git rev-parse --short "$prev")"
+  printf '%s\n' "$removed" | "${SSH[@]}" "cd '$DEPLOY_PATH' && while IFS= read -r f; do
+      case \"\$f\" in /*|*..*|'') continue ;; esac
+      rm -f -- \"\$f\" && echo \"  removed \$f\"
+      d=\$(dirname \"\$f\"); [ \"\$d\" = . ] || rmdir -p --ignore-fail-on-non-empty \"\$d\" 2>/dev/null || true
+    done"
 }
 
 cmd_deploy() {
   if [[ -n "$(git status --porcelain --untracked-files=no)" ]]; then
     echo "Uncommitted changes: deploy ships the committed HEAD, so commit first." >&2
     exit 1
+  fi
+  # Revision currently on the server: from .deployed-rev, or `deploy @rev`
+  # for servers deployed before that file existed.
+  local prev="${1#@}"
+  [[ -n "$prev" ]] || prev="$(remote "cat .deployed-rev 2>/dev/null || true")"
+  if [[ -n "$prev" ]] && ! git rev-parse --verify --quiet "$prev^{commit}" >/dev/null; then
+    echo "Previous revision $prev is not in this repository; not pruning" >&2
+    prev=""
   fi
   run_local_tests
   log "Backing up $DEPLOY_HOST:$DEPLOY_PATH"
@@ -161,8 +192,10 @@ cmd_deploy() {
   log "Backup: $archive"
   log "Uploading HEAD $(git rev-parse --short HEAD)"
   archive_head | "${SSH[@]}" "tar -xf - -C '$DEPLOY_PATH'"
+  prune_removed "$prev"
   log "Rebuilding $SERVICES"
   if remote "docker compose up -d --build $SERVICES" && verify; then
+    remote "echo $(git rev-parse HEAD) > .deployed-rev"
     log "Deployed $(git rev-parse --short HEAD) to $PUBLIC_URL"
   else
     echo "Deploy failed: rolling back" >&2
@@ -197,7 +230,7 @@ case "${1:-}" in
   logs) cmd_logs "${2:-api}" ;;
   ps) cmd_ps ;;
   diff) shift; cmd_diff "$@" ;;
-  deploy) cmd_deploy ;;
+  deploy) cmd_deploy "${2:-}" ;;
   metrics) cmd_metrics "${2:-5}" ;;
   rollback) cmd_rollback ;;
 esac
