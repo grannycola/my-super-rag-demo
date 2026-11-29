@@ -96,6 +96,13 @@ def create_app() -> FastAPI:
         try:
             paths = ingest.ingest(urls=request.urls, source=request.source)
             chunks = chunk.chunk_documents()
+            if request.urls:
+                requested_urls = {url.rstrip("/") for url in request.urls}
+                chunks = [
+                    item
+                    for item in chunks
+                    if item.get("source_url", "").rstrip("/") in requested_urls
+                ]
             indexed = embed.embed_and_store(chunks)
         except Exception as exc:
             raise HTTPException(status_code=500, detail=str(exc)) from exc

@@ -22,12 +22,12 @@ def manifest_path(config: Config | None = None) -> Path:
 def save_manifest(documents: list, config: Config | None = None) -> Path:
     """Save filename → source_url mapping from loaded documents."""
     config = config or get_config()
-    mapping: dict[str, str] = {}
+    path = manifest_path(config)
+    mapping = load_manifest(config)
     for doc in documents:
         if doc.raw_path and doc.source_url and not doc.source_url.startswith("file://"):
             mapping[doc.raw_path.name] = doc.source_url
 
-    path = manifest_path(config)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(mapping, indent=2, ensure_ascii=False), encoding="utf-8")
     return path

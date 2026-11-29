@@ -98,6 +98,35 @@ eval_questions.jsonl → retrieval → check expected_source_url in top-k
 → generation → check expected_keywords → save report to reports/
 ```
 
+## Retrieval Metrics Dashboard
+
+Open the **Metrics** tab in the frontend (or `/?view=metrics`) to inspect the
+latest offline retrieval snapshot. The dashboard reports:
+
+- Hit@1, Hit@3, and Hit@5
+- MRR@k and nDCG@k
+- source diversity and duplicate rate
+- performance by question difficulty
+- expected-source rank for every evaluation question
+
+The default labeled set is `data/eval_questions.jsonl`: 100 source-grounded
+questions with reference answers and exact evidence quotes, split **70 dev /
+30 held-out test**. Use `--split test` to score only the hidden slice.
+
+Refresh the snapshot after retrieval changes:
+
+```bash
+./scripts/update_metrics.sh 5
+```
+
+Each run writes both `reports/retrieval_eval.json` for machine consumption and
+`reports/retrieval_eval.md` for a human-readable evaluation report. The JSON
+snapshot is also copied to `frontend/metrics.json`.
+
+The default dashboard snapshot mirrors the production retrieval path: hybrid
+search produces the candidate set and the cross-encoder reranks it to top-5.
+Answer-generation quality is intentionally evaluated separately.
+
 ## Quick Start
 
 ```bash

@@ -13,6 +13,31 @@ from src.preprocessing.cleaner import DocumentCleaner
 from src.preprocessing.normalizer import DocumentNormalizer
 
 
+def save_chunks(
+    chunks: list,
+    path: Path,
+    merge_existing: bool = False,
+) -> None:
+    """Persist chunks, optionally merging them into the existing corpus by ID."""
+    import json
+
+    by_id: dict[str, dict] = {}
+    if merge_existing and path.exists():
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                chunk = json.loads(line)
+                by_id[chunk["chunk_id"]] = chunk
+
+    for chunk in chunks:
+        serialized = chunk.to_dict() if hasattr(chunk, "to_dict") else chunk
+        by_id[serialized["chunk_id"]] = serialized
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8") as file:
+        for chunk in by_id.values():
+            file.write(json.dumps(chunk, ensure_ascii=False) + "\n")
+
+
 def ingest(
     urls: list[str] | None = None,
     source: str = "langchain",
@@ -49,13 +74,7 @@ def ingest(
     chunks = chunker.chunk(documents)
 
     processed_dir = config.processed_data_dir / "chunks"
-    processed_dir.mkdir(parents=True, exist_ok=True)
-
-    import json
-
     chunks_path = processed_dir / "chunks.jsonl"
-    with chunks_path.open("w", encoding="utf-8") as f:
-        for chunk in chunks:
-            f.write(json.dumps(chunk.to_dict(), ensure_ascii=False) + "\n")
+    save_chunks(chunks, chunks_path, merge_existing=bool(urls))
 
     return [doc.raw_path for doc in documents if doc.raw_path]

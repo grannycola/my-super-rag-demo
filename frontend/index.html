@@ -4,27 +4,74 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>DocsRAG Lab</title>
+  <meta name="description" content="Interactive demonstration of retrieval-augmented generation on LangChain documentation.">
+  <link rel="canonical" href="https://docsrag.am/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="DocsRAG Lab">
+  <meta property="og:url" content="https://docsrag.am/">
+  <meta property="og:title" content="DocsRAG Lab">
+  <meta property="og:description" content="Interactive demonstration of retrieval-augmented generation on LangChain documentation.">
+  <meta property="og:image" content="https://docsrag.am/og-image.png?v=light1">
+  <meta property="og:image:secure_url" content="https://docsrag.am/og-image.png?v=light1">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="627">
+  <meta property="og:image:alt" content="DocsRAG Lab — enterprise RAG workspace on LangChain docs">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="DocsRAG Lab">
+  <meta name="twitter:description" content="Interactive demonstration of retrieval-augmented generation on LangChain documentation.">
+  <meta name="twitter:image" content="https://docsrag.am/og-image.png?v=light1">
+  <link rel="image_src" href="https://docsrag.am/og-image.png?v=light1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css">
 </head>
 <body>
   <header class="header">
     <div class="header-inner">
       <div class="brand">
-        <span class="logo">📚</span>
+        <div class="brand-mark" aria-hidden="true">DR</div>
         <div>
-          <h1>DocsRAG Lab</h1>
-          <p>Production-style RAG · baseline retrieval on LangChain docs</p>
+          <h1>DocsRAG <span>Lab</span></h1>
+          <p>Enterprise RAG workspace · LangChain corpus</p>
+          <a
+            class="github-credit"
+            href="https://github.com/grannycola"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Yaroslav Naychuk on GitHub"
+          >
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82A7.65 7.65 0 0 1 8 4.77c.68.003 1.36.092 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/>
+            </svg>
+            <span>@grannycola</span>
+          </a>
         </div>
+      </div>
+      <div class="header-badges" aria-label="Model configuration">
+        <span class="tech-badge" id="badge-embed">BGE-small</span>
+        <span class="tech-badge" id="badge-retriever">Hybrid Search</span>
+        <span class="tech-badge" id="badge-rerank">Reranker on</span>
+        <span class="tech-badge" id="badge-llm">Llama 3.1 8B</span>
       </div>
       <div class="header-stats">
         <div class="mini-stat">
           <span id="stat-chunks">—</span>
           <small>chunks</small>
         </div>
-        <div class="mini-stat" title="Baseline hit@5: bge-small + Chroma, 10 eval questions, no tuning">
+        <div class="mini-stat" title="Retrieval hit@5 on 100 grounded eval questions">
           <span id="stat-hit-rate">—</span>
-          <small>hit@5 baseline</small>
+          <small>hit@5</small>
+        </div>
+        <div class="mini-stat telemetry">
+          <span id="stat-latency">—</span>
+          <small>latency</small>
+        </div>
+        <div class="mini-stat telemetry">
+          <span id="stat-tokens">—</span>
+          <small>tokens</small>
         </div>
         <div class="status" id="status">
           <span class="status-dot"></span>
@@ -36,76 +83,273 @@
 
   <div class="logs-drawer-backdrop" id="logs-backdrop" aria-hidden="true"></div>
   <div class="logs-edge-swipe" id="logs-edge-swipe" aria-hidden="true"></div>
+  <div class="corpus-edge-swipe" id="corpus-edge-swipe" aria-hidden="true"></div>
+  <button
+    type="button"
+    class="logs-drawer-handle corpus-drawer-handle"
+    id="corpus-drawer-handle"
+    aria-label="Open document panel"
+    aria-controls="corpus-panel"
+    aria-expanded="false"
+  >
+    <span class="logs-drawer-handle-grip" aria-hidden="true"></span>
+    <span class="logs-drawer-handle-label">Corpus</span>
+  </button>
   <button
     type="button"
     class="logs-drawer-handle"
     id="logs-drawer-handle"
-    aria-label="Open logs panel"
+    aria-label="Open retrieval panel"
     aria-controls="logs-panel"
     aria-expanded="false"
   >
     <span class="logs-drawer-handle-grip" aria-hidden="true"></span>
-    <span class="logs-drawer-handle-label">Logs</span>
+    <span class="logs-drawer-handle-label">Retrieval</span>
   </button>
 
   <main class="workspace">
-    <aside class="panel logs-panel" id="logs-panel">
+    <aside class="panel corpus-panel" id="corpus-panel">
       <div class="panel-header">
-        <h2>Logs</h2>
-        <div class="panel-header-actions">
-          <button type="button" class="ghost-btn" id="clear-logs" title="Clear logs">Clear</button>
-          <button type="button" class="ghost-btn logs-close-btn" id="close-logs" title="Close logs">Close</button>
+        <h2>Documents</h2>
+        <span class="panel-context" id="corpus-count">—</span>
+        <button type="button" class="ghost-btn logs-close-btn" id="close-corpus" title="Close documents">Close</button>
+      </div>
+      <div class="corpus-toolbar">
+        <label class="corpus-search">
+          <span class="visually-hidden">Search documents</span>
+          <input type="search" id="corpus-search" placeholder="Filter sources…" />
+        </label>
+        <div class="corpus-meta" id="corpus-meta">
+          <span>LangChain docs</span>
+          <span class="status-pill is-indexed">Indexed</span>
         </div>
       </div>
-      <div class="logs" id="logs">
-        <div class="log-line log-info">
-          <span class="log-time">--:--:--</span>
-          <span class="log-msg">Ready. Submit a question to start the pipeline.</span>
-        </div>
-      </div>
+      <div class="corpus-collections" id="corpus-collections"></div>
     </aside>
 
     <section class="panel chat-panel">
       <div class="panel-header">
-        <h2>Chat</h2>
-        <span class="panel-header-spacer" aria-hidden="true"></span>
+        <div class="view-tabs" role="tablist" aria-label="Workspace view">
+          <button type="button" class="view-tab is-active" id="chat-tab" role="tab" aria-selected="true" aria-controls="chat-view" data-view="chat">
+            Chat
+          </button>
+          <button type="button" class="view-tab" id="metrics-tab" role="tab" aria-selected="false" aria-controls="metrics-view" data-view="metrics">
+            Metrics
+          </button>
+        </div>
+        <span class="panel-context" id="panel-context">Interactive RAG pipeline</span>
       </div>
-      <div class="chat-body">
+      <div class="chat-body" id="chat-view" role="tabpanel" aria-labelledby="chat-tab">
         <div class="chat-log" id="chat-log">
           <div class="message assistant">
-            <p>Try <em>“How do I create a LangChain chain?”</em> or <em>“What is a retriever?”</em></p>
+            <p>Ask a grounded question over the indexed LangChain documentation. Answers include retrieved passages, ranks, and source citations.</p>
           </div>
         </div>
         <form class="chat-form" id="chat-form">
           <input
             type="text"
             id="question"
-            placeholder="Ваш вопрос о документации LangChain…"
+            placeholder="Query the corpus…"
             autocomplete="off"
             required
           />
           <button type="submit" id="submit-btn">
-            <span class="btn-label">Ask</span>
+            <span class="btn-label">Run</span>
             <span class="btn-spinner hidden"></span>
           </button>
         </form>
       </div>
+
+      <section class="metrics-dashboard hidden" id="metrics-view" role="tabpanel" aria-labelledby="metrics-tab">
+        <div class="metrics-scroll">
+          <header class="metrics-hero">
+            <div>
+              <p class="metrics-eyebrow">Offline evaluation</p>
+              <h2>Retrieval quality</h2>
+              <p class="metrics-description">Measured against a labeled LangSmith documentation question set.</p>
+            </div>
+            <div class="metrics-run-meta" id="metrics-run-meta">Loading snapshot…</div>
+          </header>
+
+          <div class="metric-cards" aria-label="Retrieval metric summary">
+            <article class="metric-card metric-card--primary">
+              <span class="metric-label">Hit@5</span>
+              <strong class="metric-value" id="metric-hit">—</strong>
+              <span class="metric-caption" id="metric-hit-caption">Correct source in top 5</span>
+            </article>
+            <article class="metric-card">
+              <span class="metric-label">MRR@5</span>
+              <strong class="metric-value" id="metric-mrr">—</strong>
+              <span class="metric-caption">How early the first relevant source appears</span>
+            </article>
+            <article class="metric-card">
+              <span class="metric-label">nDCG@5</span>
+              <strong class="metric-value" id="metric-ndcg">—</strong>
+              <span class="metric-caption">Ranking quality with top-rank reward</span>
+            </article>
+            <article class="metric-card">
+              <span class="metric-label">Source diversity</span>
+              <strong class="metric-value" id="metric-diversity">—</strong>
+              <span class="metric-caption" id="metric-diversity-caption">Unique sources in retrieved results</span>
+            </article>
+            <article class="metric-card">
+              <span class="metric-label">Faithfulness</span>
+              <strong class="metric-value" id="metric-faithfulness">—</strong>
+              <span class="metric-caption" id="metric-faithfulness-caption">Answer tokens found in retrieved chunks</span>
+            </article>
+          </div>
+
+          <div class="metrics-grid">
+            <article class="metrics-block">
+              <div class="metrics-block-heading">
+                <div>
+                  <p class="metrics-block-kicker">Recall curve</p>
+                  <h3>Hit rate by cutoff</h3>
+                </div>
+                <span class="metrics-block-note">Higher is better</span>
+              </div>
+              <div class="metric-bars" id="metrics-hit-bars"></div>
+            </article>
+
+            <article class="metrics-block">
+              <div class="metrics-block-heading">
+                <div>
+                  <p class="metrics-block-kicker">Dataset slices</p>
+                  <h3>Performance by difficulty</h3>
+                </div>
+                <span class="metrics-block-note">Labeled questions</span>
+              </div>
+              <div class="metric-bars" id="metrics-difficulty-bars"></div>
+            </article>
+          </div>
+
+          <article class="metrics-block metrics-results-block">
+            <button
+              type="button"
+              class="metrics-results-toggle"
+              id="metrics-results-toggle"
+              aria-expanded="false"
+              aria-controls="metrics-results-panel"
+            >
+              <div>
+                <p class="metrics-block-kicker">Evaluation cases</p>
+                <h3>Question-level results</h3>
+              </div>
+              <span class="metrics-results-toggle-meta">
+                <span class="metrics-block-note" id="metrics-results-note">—</span>
+                <span class="metrics-results-chevron" aria-hidden="true"></span>
+              </span>
+            </button>
+            <div class="metrics-results-panel hidden" id="metrics-results-panel">
+              <div class="metrics-results-filters">
+                <label class="metrics-filter metrics-filter--search">
+                  <span>Search</span>
+                  <input type="search" id="metrics-results-search" placeholder="Question, ID, or source…" />
+                </label>
+                <label class="metrics-filter">
+                  <span>Outcome</span>
+                  <select id="metrics-results-outcome">
+                    <option value="all">All</option>
+                    <option value="hit">Hits</option>
+                    <option value="miss">Misses</option>
+                  </select>
+                </label>
+                <label class="metrics-filter">
+                  <span>Split</span>
+                  <select id="metrics-results-split">
+                    <option value="all">All</option>
+                  </select>
+                </label>
+                <label class="metrics-filter">
+                  <span>Difficulty</span>
+                  <select id="metrics-results-difficulty">
+                    <option value="all">All</option>
+                  </select>
+                </label>
+              </div>
+              <p class="metrics-results-count" id="metrics-results-count"></p>
+              <div class="metrics-results" id="metrics-results"></div>
+              <p class="metrics-results-empty hidden" id="metrics-results-empty">No matching questions.</p>
+            </div>
+          </article>
+
+          <p class="metrics-methodology" id="metrics-methodology">
+            Retrieval Hit@5 is high because the 100 questions were written from labeled source quotes.
+            Faithfulness is unigram overlap of generated test-split answers with top-5 chunks — paraphrase-tolerant, not LLM-as-judge.
+            Stricter bigram precision on the same answers is lower, because wording does not have to copy the source.
+          </p>
+        </div>
+      </section>
     </section>
+
+    <aside class="panel logs-panel" id="logs-panel">
+      <div class="panel-header">
+        <h2>Retrieval</h2>
+        <span class="panel-context">Live pipeline</span>
+        <div class="panel-header-actions">
+          <button type="button" class="ghost-btn" id="clear-logs" title="Clear run log">Clear</button>
+          <button type="button" class="ghost-btn logs-close-btn" id="close-logs" title="Close retrieval panel">Close</button>
+        </div>
+      </div>
+
+      <div class="pipeline-scroll">
+        <section class="pipeline-section">
+          <p class="pipeline-kicker">Pipeline</p>
+          <ol class="pipeline-steps" id="pipeline-steps">
+            <li data-stage="query"><span>1</span>Query</li>
+            <li data-stage="embed"><span>2</span>Embedding</li>
+            <li data-stage="search"><span>3</span>Vector Search</li>
+            <li data-stage="rerank"><span>4</span>Reranking</li>
+            <li data-stage="llm"><span>5</span>LLM Response</li>
+          </ol>
+        </section>
+
+        <section class="pipeline-section">
+          <p class="pipeline-kicker">Configuration</p>
+          <dl class="config-list">
+            <div><dt>Embedding model</dt><dd id="config-embed">BGE-small-en-v1.5</dd></div>
+            <div><dt>Retriever</dt><dd id="config-retriever">Hybrid Search</dd></div>
+            <div><dt>Reranker</dt><dd id="config-rerank">Enabled</dd></div>
+            <div><dt>Vector store</dt><dd id="config-store">Chroma</dd></div>
+            <div><dt>Faithfulness</dt><dd id="config-faithfulness">—</dd></div>
+          </dl>
+        </section>
+
+        <section class="pipeline-section">
+          <div class="pipeline-section-heading">
+            <p class="pipeline-kicker">Retrieved chunks</p>
+            <span class="panel-context" id="chunk-count">Waiting for query</span>
+          </div>
+          <div class="chunk-list" id="chunk-list">
+            <p class="empty-hint">Run a query to inspect similarity scores, rerank order, and source passages.</p>
+          </div>
+        </section>
+
+        <section class="pipeline-section pipeline-log-section">
+          <p class="pipeline-kicker">Run log</p>
+          <div class="logs" id="logs">
+            <div class="log-line log-info">
+              <span class="log-time">--:--:--</span>
+              <span class="log-msg">Ready. Submit a question to start the pipeline.</span>
+            </div>
+          </div>
+        </section>
+      </div>
+    </aside>
   </main>
 
   <div id="intro" class="intro hidden" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="intro-name">
     <div class="intro-backdrop" id="intro-backdrop"></div>
-    <div class="intro-aurora" aria-hidden="true">
-      <span class="intro-orb intro-orb--1"></span>
-      <span class="intro-orb intro-orb--2"></span>
-      <span class="intro-orb intro-orb--3"></span>
-    </div>
     <div class="intro-panel">
-      <p class="intro-eyebrow">Демонстрационный проект</p>
-      <h1 class="intro-name" id="intro-name" aria-label="Найчук Ярослав"></h1>
+      <p class="intro-eyebrow">Research demo</p>
+      <h1 class="intro-name" id="intro-name" aria-label="Yaroslav Naychuk"></h1>
       <p class="intro-tagline">DocsRAG Lab · production-style RAG pipeline</p>
-      <p class="intro-desc">Интерактивная демонстрация retrieval-augmented generation по документации LangChain</p>
-      <button type="button" class="intro-btn" id="intro-continue">Продолжить</button>
+      <p class="intro-desc">Interactive demonstration of retrieval-augmented generation on LangChain documentation</p>
+      <p class="intro-credit">
+        <a href="https://github.com/grannycola" target="_blank" rel="noopener noreferrer">Yaroslav Naychuk · github.com/grannycola</a>
+        <a href="https://github.com/grannycola/my-super-rag-demo" target="_blank" rel="noopener noreferrer">Source</a>
+      </p>
+      <button type="button" class="intro-btn" id="intro-continue">Continue</button>
     </div>
   </div>
 
@@ -116,8 +360,8 @@
       <h3 class="onboarding-title" id="onboarding-title"></h3>
       <p class="onboarding-text" id="onboarding-text"></p>
       <div class="onboarding-actions">
-        <button type="button" class="onboarding-btn onboarding-btn--ghost" id="onboarding-skip">Пропустить</button>
-        <button type="button" class="onboarding-btn onboarding-btn--primary" id="onboarding-next">Далее</button>
+        <button type="button" class="onboarding-btn onboarding-btn--ghost" id="onboarding-skip">Skip</button>
+        <button type="button" class="onboarding-btn onboarding-btn--primary" id="onboarding-next">Next</button>
       </div>
     </div>
   </div>

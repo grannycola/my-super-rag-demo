@@ -1,6 +1,8 @@
 """Tests for FastAPI endpoints."""
 
 import json
+from pathlib import Path
+from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
@@ -41,6 +43,32 @@ def test_ingest_requires_admin_key(monkeypatch):
         headers={"X-Admin-Key": "wrong-key"},
     )
     assert response.status_code == 401
+
+
+def test_incremental_ingest_embeds_only_requested_urls(monkeypatch):
+    monkeypatch.setenv("ADMIN_API_KEY", "test-admin-key")
+    client = TestClient(create_app())
+    requested_url = "https://docs.example/new.md"
+    chunks = [
+        {"chunk_id": "old", "source_url": "https://docs.example/old.md"},
+        {"chunk_id": "new-1", "source_url": requested_url},
+        {"chunk_id": "new-2", "source_url": requested_url},
+    ]
+
+    with (
+        patch("src.api.app.ingest.ingest", return_value=[Path("new.md")]),
+        patch("src.api.app.chunk.chunk_documents", return_value=chunks),
+        patch("src.api.app.embed.embed_and_store", return_value=2) as embed_mock,
+    ):
+        response = client.post(
+            "/ingest",
+            json={"source": "langchain", "urls": [requested_url]},
+            headers={"X-Admin-Key": "test-admin-key"},
+        )
+
+    assert response.status_code == 200
+    assert response.json()["chunks_indexed"] == 2
+    embed_mock.assert_called_once_with(chunks[1:])
 
 
 def test_evaluate_requires_admin_key(monkeypatch):

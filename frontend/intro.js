@@ -1,6 +1,5 @@
 (() => {
   const STORAGE_KEY = "docsrag-intro-v1";
-  const AUTO_CLOSE_MS = 5200;
 
   const root = document.getElementById("intro");
   if (!root) return;
@@ -10,10 +9,11 @@
   const backdrop = document.getElementById("intro-backdrop");
 
   let closing = false;
-  let autoTimer = null;
 
   function shouldShow() {
-    if (new URLSearchParams(window.location.search).has("intro")) return true;
+    const params = new URLSearchParams(window.location.search);
+    if (params.has("intro")) return true;
+    if (params.get("view") === "metrics") return false;
     return sessionStorage.getItem(STORAGE_KEY) !== "1";
   }
 
@@ -34,14 +34,22 @@
 
     nameEl.replaceChildren();
 
-    const line = document.createElement("span");
-    line.className = "intro-name-line";
-    line.setAttribute("aria-hidden", "true");
-    splitIntoLetterSpans("Найчук Ярослав", "intro-letter", 0).forEach((el) => {
-      line.appendChild(el);
+    const first = document.createElement("span");
+    first.className = "intro-name-line";
+    first.setAttribute("aria-hidden", "true");
+    splitIntoLetterSpans("Yaroslav", "intro-letter", 0).forEach((el) => {
+      first.appendChild(el);
     });
 
-    nameEl.appendChild(line);
+    const last = document.createElement("span");
+    last.className = "intro-name-line";
+    last.setAttribute("aria-hidden", "true");
+    splitIntoLetterSpans("Naychuk", "intro-letter", "Yaroslav".length).forEach((el) => {
+      last.appendChild(el);
+    });
+
+    nameEl.appendChild(first);
+    nameEl.appendChild(last);
   }
 
   function notifyClosed() {
@@ -51,7 +59,6 @@
   function closeIntro() {
     if (closing) return;
     closing = true;
-    clearTimeout(autoTimer);
 
     sessionStorage.setItem(STORAGE_KEY, "1");
     root.classList.add("intro--closing");
@@ -69,7 +76,6 @@
     root.classList.remove("hidden", "intro--closing");
     root.setAttribute("aria-hidden", "false");
     document.body.classList.add("intro-active");
-    autoTimer = window.setTimeout(closeIntro, AUTO_CLOSE_MS);
   }
 
   continueBtn?.addEventListener("click", closeIntro);

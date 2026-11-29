@@ -1,5 +1,5 @@
 (() => {
-  const STORAGE_KEY = "docsrag-onboarding-v2";
+  const STORAGE_KEY = "docsrag-onboarding-v3";
   const MOBILE_MQ = window.matchMedia("(max-width: 1100px)");
 
   const root = document.getElementById("onboarding");
@@ -29,28 +29,36 @@
       {
         id: "welcome",
         target: null,
-        title: "Добро пожаловать в DocsRAG Lab",
+        title: "Welcome to DocsRAG Lab",
         text:
-          "Это демо RAG-системы по документации LangChain: задайте вопрос — система найдёт фрагменты, соберёт контекст и ответит с цитатами.",
+          "This is a demo RAG system over LangChain docs: ask a question — it finds fragments, builds context, and answers with citations.",
       },
       {
         id: "stats",
         target: ".header-stats",
-        title: "Статус и метрики",
+        title: "System status",
         text:
-          "Chunks — сколько фрагментов в индексе. Hit@5 baseline — качество retrieval на тестовых вопросах. Online — API доступен.",
+          "Index size, Hit@5, last-query latency, and API status stay in the top bar. The Metrics tab opens the offline evaluation dashboard.",
+      },
+      {
+        id: "corpus",
+        target: mobile ? "#corpus-drawer-handle" : "#corpus-panel",
+        title: "Document corpus",
+        text: mobile
+          ? "Open Corpus to inspect indexed LangChain sources, collections, and indexing status."
+          : "The left panel lists indexed documentation sources grouped by collection, with indexing status.",
       },
       {
         id: "chat",
         target: ".chat-panel",
-        title: "Чат",
-        text: "Здесь появляются ваши вопросы и ответы ассистента со ссылками на источники.",
+        title: "Workspace",
+        text: "Ask grounded questions here. Answers include expandable source passages and citations.",
       },
       {
         id: "form",
         target: "#chat-form",
-        title: "Поле ввода",
-        text: "Введите вопрос о документации и нажмите Ask — запустится полный RAG pipeline.",
+        title: "Query input",
+        text: "Type a documentation question and press Run to execute retrieval, reranking, and generation.",
       },
     ];
 
@@ -58,22 +66,22 @@
       ? {
           id: "logs",
           target: "#logs-drawer-handle",
-          title: "Logs",
-          text: "Потяните язычок Logs вправо или нажмите на него — откроются логи: embedding, поиск, rerank и найденные чанки.",
+          title: "Retrieval inspector",
+          text: "Open Retrieval to watch the pipeline, similarity scores, reranked chunks, and the run log.",
         }
       : {
           id: "logs",
           target: "#logs-panel",
           placement: "beside-right",
-          title: "Logs",
-          text: "Журнал pipeline: embedding запроса, vector search, rerank и карточки найденных чанков со scores.",
+          title: "Retrieval inspector",
+          text: "This panel shows the live RAG pipeline, embedding/retriever config, chunk scores, and the run log.",
         };
 
     const finish = {
       id: "finish",
       target: null,
-      title: "Готово!",
-      text: "Попробуйте спросить, например: «How do I create a LangChain chain?»",
+      title: "You’re all set!",
+      text: "Try asking, for example: “How do I create a LangChain chain?”",
       finish: true,
     };
 
@@ -81,7 +89,9 @@
   }
 
   function shouldRun() {
-    if (new URLSearchParams(window.location.search).has("onboarding")) return true;
+    const params = new URLSearchParams(window.location.search);
+    if (params.has("onboarding")) return true;
+    if (params.get("view") === "metrics") return false;
     return sessionStorage.getItem(STORAGE_KEY) !== "1";
   }
 
@@ -532,7 +542,7 @@
     stepEl.textContent = `${stepIndex + 1} / ${steps.length}`;
     titleEl.textContent = step.title;
     textEl.textContent = step.text;
-    nextBtn.textContent = step.finish ? "Начать" : "Далее";
+    nextBtn.textContent = step.finish ? "Start" : "Next";
 
     const targetRect = applyTarget(step);
     const isCenterStep = step.id === "welcome" || step.finish;
