@@ -757,6 +757,17 @@ if (new URLSearchParams(window.location.search).get("view") === "metrics") {
   setWorkspaceView("metrics");
 }
 
+// FastAPI and the nginx rate limiter both answer {"detail": ...}; validation
+// errors (422) carry a list of {msg} objects instead of a string.
+async function apiErrorMessage(res, stage) {
+  const err = await res.json().catch(() => ({}));
+  if (typeof err.detail === "string") return err.detail;
+  if (Array.isArray(err.detail) && err.detail.length) {
+    return err.detail.map((item) => item.msg || String(item)).join("; ");
+  }
+  return `${stage} failed: HTTP ${res.status}`;
+}
+
 async function loadHealth() {
   try {
     const res = await fetch("/api/health", { cache: "no-store" });
@@ -1022,10 +1033,7 @@ chatForm.addEventListener("submit", async (e) => {
       body: JSON.stringify({ question, rerank: true }),
     });
 
-    if (!retrieveRes.ok) {
-      const err = await retrieveRes.json().catch(() => ({}));
-      throw new Error(err.detail || `Retrieve failed: HTTP ${retrieveRes.status}`);
-    }
+    if (!retrieveRes.ok) throw new Error(await apiErrorMessage(retrieveRes, "Retrieve"));
 
     const retrieveData = await retrieveRes.json();
     retrieveMs = performance.now() - retrieveStarted;
@@ -1057,10 +1065,7 @@ chatForm.addEventListener("submit", async (e) => {
       }),
     });
 
-    if (!generateRes.ok) {
-      const err = await generateRes.json().catch(() => ({}));
-      throw new Error(err.detail || `Generate failed: HTTP ${generateRes.status}`);
-    }
+    if (!generateRes.ok) throw new Error(await apiErrorMessage(generateRes, "Generate"));
 
     const data = await generateRes.json();
     const generateMs = performance.now() - generateStarted;

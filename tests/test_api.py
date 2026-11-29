@@ -91,3 +91,52 @@ def test_admin_endpoints_disabled_without_key(monkeypatch):
 
     response = client.post("/evaluate", headers={"X-Admin-Key": "any"})
     assert response.status_code == 503
+
+
+def _chunk(text: str = "chunk text") -> dict:
+    return {
+        "rank": 1,
+        "chunk_id": "c1",
+        "title": "Title",
+        "source_url": "https://docs.example/a.md",
+        "section": "",
+        "snippet": text[:20],
+        "text": text,
+    }
+
+
+def test_retrieve_rejects_oversized_question_and_top_k():
+    from src.api.schemas import MAX_QUESTION_CHARS, MAX_TOP_K
+
+    client = TestClient(create_app())
+    with patch("src.retrieve.retrieve") as mock_retrieve:
+        too_long = client.post("/retrieve", json={"question": "x" * (MAX_QUESTION_CHARS + 1)})
+        empty = client.post("/retrieve", json={"question": ""})
+        big_k = client.post("/retrieve", json={"question": "ok", "top_k": MAX_TOP_K + 1})
+
+    assert too_long.status_code == 422
+    assert empty.status_code == 422
+    assert big_k.status_code == 422
+    mock_retrieve.assert_not_called()
+
+
+def test_generate_limits_chunk_count_and_truncates_chunk_text():
+    from src.api.schemas import MAX_CHUNK_CHARS, MAX_CHUNKS
+
+    client = TestClient(create_app())
+    response = client.post(
+        "/generate",
+        json={"question": "q", "chunks": [_chunk()] * (MAX_CHUNKS + 1)},
+    )
+    assert response.status_code == 422
+
+    result = {"answer": "a", "citations": [], "refused": False, "context_chunks": []}
+    with patch("src.api.app.generate.generate_answer", return_value=result) as mock_generate:
+        response = client.post(
+            "/generate",
+            json={"question": "q", "chunks": [_chunk("y" * (MAX_CHUNK_CHARS + 500))]},
+        )
+
+    assert response.status_code == 200
+    sent_chunks = mock_generate.call_args.args[1]
+    assert len(sent_chunks[0]["text"]) == MAX_CHUNK_CHARS

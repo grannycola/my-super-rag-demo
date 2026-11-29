@@ -1,6 +1,32 @@
 # DocsRAG Lab
 
-Production-style RAG system for technical documentation.
+Production-style RAG over the LangChain / LangSmith documentation: hybrid
+search, cross-encoder reranking, cited answers, and an offline evaluation
+dashboard. Runs on a CPU-only VPS.
+
+**Live demo: [docsrag.am](https://docsrag.am)** · metrics dashboard:
+[docsrag.am/?view=metrics](https://docsrag.am/?view=metrics)
+
+[![DocsRAG Lab](frontend/og-image.png)](https://docsrag.am)
+
+| Held-out test (30 q) | Hit@1 | Hit@5 | MRR@5 | Citation grounding | Faithfulness* |
+|---|---:|---:|---:|---:|---:|
+| Hybrid RRF + rerank | 93% | 100% | 0.96 | 100% | 73% |
+
+\*Lexical overlap of the answer with retrieved chunks, not an LLM judge.
+Full dev / test / all results and the method are in
+[Retrieval Metrics Dashboard](#retrieval-metrics-dashboard).
+
+**What is in here**
+
+- Hybrid retrieval: bge-small vectors + BM25, fused with reciprocal rank fusion,
+  then a MiniLM cross-encoder reranks top-20 → top-5
+- Grounded answers with numbered citations, validated against the retrieved chunks
+- 100 hand-labeled questions with evidence quotes, 70 dev / 30 held-out test
+- Retrieval ablation and generation eval, published to the dashboard
+- Runs in 2 Docker containers on a small CPU server: inference is serialized
+  and batched, the reranker input is capped at 256 tokens (~2.4× faster),
+  and public endpoints are rate-limited
 
 ## Architecture
 
@@ -39,7 +65,7 @@ evaluation pipeline
 ## Project Structure
 
 ```
-docsrags-lab/
+my-super-rag-demo-1/
 ├── data/
 │   ├── raw/
 │   ├── processed/
@@ -177,10 +203,11 @@ docker compose up
 ## Tech Stack
 
 - Python, FastAPI
-- LangChain (loaders)
+- Custom loaders for docs.langchain.com (llms.txt + Markdown pages)
 - Chroma / Qdrant
 - SentenceTransformers / OpenAI embeddings
-- Custom eval + RAGAS (planned)
+- Groq (Llama 3.1 8B) for answer generation
+- Custom retrieval and generation eval (Hit@k, MRR, nDCG, faithfulness)
 - Docker, pytest
 
 ## Initial Corpus

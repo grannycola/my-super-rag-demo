@@ -1,6 +1,18 @@
 """Pydantic schemas for API requests and responses."""
 
-from pydantic import BaseModel, Field
+from typing import Annotated
+
+from pydantic import BaseModel, Field, field_validator
+
+# Public demo limits: keep requests small so the CPU server and the LLM key
+# cannot be used for arbitrary long prompts.
+MAX_QUESTION_CHARS = 1000
+MAX_TOP_K = 50
+MAX_CHUNKS = 10
+MAX_CHUNK_CHARS = 8000
+
+Question = Annotated[str, Field(min_length=1, max_length=MAX_QUESTION_CHARS)]
+TopK = Annotated[int | None, Field(ge=1, le=MAX_TOP_K)]
 
 
 class IngestRequest(BaseModel):
@@ -15,8 +27,8 @@ class IngestResponse(BaseModel):
 
 
 class QueryRequest(BaseModel):
-    question: str
-    top_k: int | None = None
+    question: Question
+    top_k: TopK = None
     rerank: bool = True
 
 
@@ -36,8 +48,8 @@ class QueryResponse(BaseModel):
 
 
 class RetrieveRequest(BaseModel):
-    question: str
-    top_k: int | None = None
+    question: Question
+    top_k: TopK = None
     rerank: bool = True
 
 
@@ -59,9 +71,18 @@ class RetrieveResponse(BaseModel):
     total: int
 
 
+class GenerateChunk(RetrievedChunk):
+    """Chunk sent back by the client for generation; text is capped, not rejected."""
+
+    @field_validator("text")
+    @classmethod
+    def cap_text(cls, text: str) -> str:
+        return text[:MAX_CHUNK_CHARS]
+
+
 class GenerateRequest(BaseModel):
-    question: str
-    chunks: list[RetrievedChunk]
+    question: Question
+    chunks: Annotated[list[GenerateChunk], Field(max_length=MAX_CHUNKS)]
 
 
 class GenerateResponse(BaseModel):
