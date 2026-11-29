@@ -5,6 +5,7 @@
 # Usage: scripts/deploy.sh <command>
 #   status          containers + public health check              (read-only)
 #   logs [api|frontend]   last 100 log lines                      (read-only)
+#   ps              processes in the api container, load, report times (read-only)
 #   diff [@rev] [file]  what differs between a local revision (default HEAD)
 #                   and the server (read-only); with a file path, print its
 #                   unified diff (server -> revision)
@@ -24,7 +25,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 case "${1:-}" in
-  status | logs | diff | deploy | metrics | rollback) ;;
+  status | logs | ps | diff | deploy | metrics | rollback) ;;
   *) sed -n '2,22p' "$0"; exit 1 ;;
 esac
 if [[ -f .deploy.env ]]; then
@@ -38,7 +39,6 @@ SERVICES="api frontend"
 DEPLOY_PORT="${DEPLOY_PORT:-22}"
 [[ "$DEPLOY_PORT" =~ ^[0-9]+$ ]] || { echo "DEPLOY_PORT must be a number" >&2; exit 1; }
 SSH=(ssh -o BatchMode=yes -o ConnectTimeout=15 -p "$DEPLOY_PORT" "$DEPLOY_HOST")
-SCP=(scp -o BatchMode=yes -P "$DEPLOY_PORT")
 
 log() { printf '==> %s\n' "$*"; }
 
@@ -120,6 +120,10 @@ cmd_logs() {
   remote "docker compose logs --tail 100 $service"
 }
 
+cmd_ps() {
+  remote "uptime; echo; docker compose top api; echo; ls -l --time-style=+%H:%M reports/ 2>/dev/null; date +'server time %H:%M'"
+}
+
 cmd_diff() {
   local tmp="/tmp/docsrag-head-$$" rev="HEAD" file=""
   if [[ "${1:-}" == @* ]]; then
@@ -170,13 +174,15 @@ cmd_deploy() {
 cmd_metrics() {
   local top_k="${1:-5}"
   [[ "$top_k" =~ ^[0-9]+$ ]] || { echo "top_k must be a number" >&2; exit 1; }
-  log "Running retrieval ablation on the server (several minutes on CPU)"
-  remote "bash scripts/update_metrics.sh $top_k && docker compose up -d --build frontend"
-  log "Copying results back"
-  "${SCP[@]}" "$DEPLOY_HOST:$DEPLOY_PATH/frontend/metrics.json" frontend/metrics.json
-  mkdir -p reports
-  "${SCP[@]}" "$DEPLOY_HOST:$DEPLOY_PATH/reports/retrieval_ablation.md" reports/ || true
+  log "Running retrieval ablation on the server (~15 min on CPU: rerank is ~5 s/query)"
+  # Separate sessions with stdin closed: one combined session stayed open
+  # after the remote work had finished.
+  remote "bash scripts/update_metrics.sh $top_k" </dev/null
+  log "Publishing the new snapshot"
+  remote "docker compose up -d --build frontend" </dev/null
   verify
+  log "Copying the published snapshot back"
+  curl -fsS --max-time 30 "$PUBLIC_URL/metrics.json" -o frontend/metrics.json
 }
 
 cmd_rollback() {
@@ -189,6 +195,7 @@ cmd_rollback() {
 case "${1:-}" in
   status) cmd_status ;;
   logs) cmd_logs "${2:-api}" ;;
+  ps) cmd_ps ;;
   diff) shift; cmd_diff "$@" ;;
   deploy) cmd_deploy ;;
   metrics) cmd_metrics "${2:-5}" ;;

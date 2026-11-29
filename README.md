@@ -13,7 +13,7 @@ dashboard. Runs on a CPU-only VPS.
 
 | Held-out test (30 q) | Hit@1 | Hit@5 | MRR@5 | Citation grounding | Faithfulness* |
 |---|---:|---:|---:|---:|---:|
-| Hybrid RRF + rerank | 93% | 100% | 0.96 | 100% | 73% |
+| Hybrid RRF + rerank | 90% | 100% | 0.94 | 100% | 73% |
 
 \*Lexical overlap of the answer with retrieved chunks, not an LLM judge.
 Full dev / test / all results and the method are in
@@ -148,12 +148,39 @@ switch to dev or all; the same split metrics are in every report.
 
 | Split | Queries | Hit@1 | Hit@3 | Hit@5 | MRR@5 | nDCG@5 |
 |---|---:|---:|---:|---:|---:|---:|
-| **Held-out test** | 30 | 93% | 100% | 100% | 0.96 | 0.97 |
-| Dev | 70 | 79% | 90% | 94% | 0.85 | 0.87 |
+| **Held-out test** | 30 | 90% | 100% | 100% | 0.94 | 0.95 |
+| Dev | 70 | 80% | 90% | 94% | 0.86 | 0.88 |
 | All | 100 | 83% | 93% | 96% | 0.88 | 0.90 |
 
 All 4 misses are dev questions. With 30 test questions, one question moves
 Hit@k by about 3 points, so treat the test numbers as a range, not a benchmark.
+
+### Ablation: what each stage adds
+
+Same 100 questions through five retrieval configs, top-5. Latency is retrieval
+only (no LLM), median per query on the 2-thread CPU server.
+
+| Config | Test Hit@1 | Test Hit@5 | Dev Hit@1 | Dev Hit@5 | All MRR@5 | p50 latency |
+|---|---:|---:|---:|---:|---:|---:|
+| Vector (bge-small) | 63% | 90% | 66% | 90% | 0.75 | 64 ms |
+| BM25 | 83% | 93% | 47% | 73% | 0.66 | 63 ms |
+| Hybrid RRF | 70% | 93% | 74% | 87% | 0.80 | 138 ms |
+| Vector + rerank | 87% | 93% | 80% | 94% | 0.87 | 4.9 s |
+| **Hybrid RRF + rerank** (production) | **90%** | **100%** | **80%** | **94%** | **0.88** | 5.1 s |
+
+What it shows:
+
+- **The cross-encoder does most of the work.** It lifts Hit@1 from 65–73% to
+  ~83% and MRR from 0.75–0.80 to 0.87–0.88: the right page moves to rank 1.
+- **It is also almost all of the latency**: ~5 s of CPU per query for 20
+  (question, chunk) pairs, versus ~0.1 s for retrieval itself. That is the
+  first thing to optimise (fewer candidates, ONNX/quantised model, or a GPU).
+- **BM25 is strong on the test split and weak on dev** (93% vs 73% Hit@5):
+  the test questions happen to share more wording with the docs. Hybrid RRF
+  without a reranker is no better than vector search overall (89% vs 90%
+  Hit@5); fusion pays off only in combination with the reranker.
+- Hybrid + rerank is the only config that finds every test source in top-5;
+  over all 100 questions it beats vector + rerank by 2 points of Hit@5.
 
 ### Refreshing the snapshot
 
