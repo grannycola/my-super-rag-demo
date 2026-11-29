@@ -1,5 +1,7 @@
 # DocsRAG Lab
 
+[![tests](https://github.com/grannycola/my-super-rag-demo/actions/workflows/tests.yml/badge.svg)](https://github.com/grannycola/my-super-rag-demo/actions/workflows/tests.yml)
+
 Production-style RAG over the LangChain / LangSmith documentation: hybrid
 search, cross-encoder reranking, cited answers, and an offline evaluation
 dashboard. Runs on a CPU-only VPS.
@@ -190,6 +192,17 @@ uvicorn src.api.app:app --reload
 # Or with Docker + Qdrant
 docker compose up
 ```
+
+Tests need only the lightweight dev dependencies (models and vector stores
+are mocked):
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest -q
+```
+
+Production deploys go through `scripts/deploy.sh` (backup, upload of the
+committed HEAD, rebuild, `nginx -t` and health check, automatic rollback).
 
 ## API Endpoints
 
