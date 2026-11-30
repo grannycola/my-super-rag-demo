@@ -23,8 +23,6 @@ data/processed/**/*
 data/backups/
 
 # Eval outputs
-evals/results/**/*
-!evals/results/.gitkeep
 reports/**/*
 !reports/.gitkeep
 
@@ -34,5 +32,3 @@ reports/**/*
 *.swp
 .DS_Store
 
-# Streamlit
-.streamlit/secrets.toml

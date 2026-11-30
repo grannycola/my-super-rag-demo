@@ -29,7 +29,7 @@ from src.vectorstore.factory import create_vector_store
 def create_app() -> FastAPI:
     app = FastAPI(
         title="DocsRAG Lab",
-        description="Production-style RAG for technical documentation",
+        description="RAG over the LangChain documentation",
         version="0.1.0",
     )
 

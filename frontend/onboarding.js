@@ -25,67 +25,37 @@
 
   function buildSteps() {
     const mobile = isMobile();
-    const common = [
-      {
-        id: "welcome",
-        target: null,
-        title: "Welcome to DocsRAG Lab",
-        text:
-          "This is a demo RAG system over LangChain docs: ask a question — it finds fragments, builds context, and answers with citations.",
-      },
-      {
-        id: "stats",
-        target: ".header-stats",
-        title: "System status",
-        text:
-          "Index size, Hit@5, last-query latency, and API status stay in the top bar. The Metrics tab opens the offline evaluation dashboard.",
-      },
-      {
-        id: "corpus",
-        target: mobile ? "#corpus-drawer-handle" : "#corpus-panel",
-        title: "Document corpus",
-        text: mobile
-          ? "Open Corpus to inspect indexed LangChain sources, collections, and indexing status."
-          : "The left panel lists indexed documentation sources grouped by collection, with indexing status.",
-      },
-      {
-        id: "chat",
-        target: ".chat-panel",
-        title: "Workspace",
-        text: "Ask grounded questions here. Answers include expandable source passages and citations.",
-      },
-      {
-        id: "form",
-        target: "#chat-form",
-        title: "Query input",
-        text: "Type a documentation question and press Run to execute retrieval, reranking, and generation.",
-      },
-    ];
+    const welcome = {
+      id: "welcome",
+      target: null,
+      title: "DocsRAG Lab",
+      text: "Ask a question about the LangChain docs. The answer cites the passages it was built from.",
+    };
 
     const logsStep = mobile
       ? {
           id: "logs",
           target: "#logs-drawer-handle",
-          title: "Retrieval inspector",
-          text: "Open Retrieval to watch the pipeline, similarity scores, reranked chunks, and the run log.",
+          title: "Retrieved passages",
+          text: "Open Retrieval to see which chunks were found and their scores.",
         }
       : {
           id: "logs",
           target: "#logs-panel",
           placement: "beside-right",
-          title: "Retrieval inspector",
-          text: "This panel shows the live RAG pipeline, embedding/retriever config, chunk scores, and the run log.",
+          title: "Retrieved passages",
+          text: "This panel shows which chunks were found and their scores, so you can check why an answer was given.",
         };
 
     const finish = {
       id: "finish",
       target: null,
-      title: "You’re all set!",
-      text: "Try asking, for example: “How do I create a LangChain chain?”",
+      title: "Try it",
+      text: "For example: “How do I trace a LangChain app in LangSmith?” The Metrics tab shows how retrieval was evaluated.",
       finish: true,
     };
 
-    return [...common, logsStep, finish];
+    return [welcome, logsStep, finish];
   }
 
   function shouldRun() {
